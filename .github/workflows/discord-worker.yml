@@ -1,0 +1,21 @@
+# Plan B: delivers waiting Orbix messages to Discord every ~5 minutes, for free.
+# Add these in GitHub: Settings > Secrets and variables > Actions > New repository secret:
+#   SITE_URL, WORKER_KEY, DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_ADMIN_WEBHOOK (optional)
+name: Orbix Discord worker
+on:
+  schedule: [{ cron: '*/5 * * * *' }]
+  workflow_dispatch:
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node worker/deliver.mjs
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          WORKER_KEY: ${{ secrets.WORKER_KEY }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+          DISCORD_ADMIN_WEBHOOK: ${{ secrets.DISCORD_ADMIN_WEBHOOK }}
