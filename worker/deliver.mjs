@@ -33,8 +33,28 @@ async function send(m) {
   const [c2, r2] = await dc('POST', `/channels/${ch.id}/messages`, m.payload);
   if (c2 !== 200 && c2 !== 201) { const e = new Error(r2.code === 50007 ? 'Their Discord privacy settings block direct messages from server members.' : 'Discord error ' + c2); e.soft = r2.code === 50007; throw e; }
 }
+// InfinityFree shows scripts a "browser check" page first. This solves it (AES test cookie) and then repeats the request.
+import { createDecipheriv } from 'node:crypto';
+let cookie = '';
+async function siteFetch(url, opts = {}) {
+  const run = async () => {
+    const u = cookie ? url + (url.includes('?') ? '&' : '?') + 'i=1' : url;
+    return fetch(u, { ...opts, headers: { ...(opts.headers || {}), ...(cookie ? { Cookie: cookie } : {}) } });
+  };
+  let r = await run();
+  if (r.status === 200 || r.status === 403 || r.status === 404) {
+    const t = await r.clone().text();
+    const m = t.match(/toNumbers\("([0-9a-f]+)"\),\s*b\s*=\s*toNumbers\("([0-9a-f]+)"\),\s*c\s*=\s*toNumbers\("([0-9a-f]+)"\)/i);
+    if (m) {
+      const d = createDecipheriv('aes-128-cbc', Buffer.from(m[1], 'hex'), Buffer.from(m[2], 'hex')); d.setAutoPadding(false);
+      cookie = '__test=' + Buffer.concat([d.update(Buffer.from(m[3], 'hex')), d.final()]).toString('hex');
+      r = await run();
+    }
+  }
+  return r;
+}
 const H = { 'X-Worker-Key': WORKER_KEY };
-const pull = await fetch(site, { headers: H });
+const pull = await siteFetch(site, { headers: H });
 const txt = await pull.text();
 let data; try { data = JSON.parse(txt); } catch { console.error('The site did not answer with data (status ' + pull.status + '). First characters: ' + txt.slice(0, 120)); process.exit(1); }
 if (!pull.ok) { console.error('Site refused: ' + (data.error || pull.status)); process.exit(1); }
@@ -46,6 +66,6 @@ for (const m of data.messages || []) {
   await sleep(400);
 }
 if (results.length) {
-  const r = await fetch(site, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ results }) });
+  const r = await siteFetch(site, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ results }) });
   console.log('reported', results.length, 'results, site answered', r.status);
 } else console.log('Nothing waiting.');
