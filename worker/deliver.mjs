@@ -1,6 +1,7 @@
 // Free delivery worker for Orbix (Node 18+, no packages). Pulls waiting messages from the site and sends them on Discord.
-const { SITE_URL, WORKER_KEY, DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_ADMIN_WEBHOOK } = process.env;
-for (const k of ['SITE_URL', 'WORKER_KEY', 'DISCORD_BOT_TOKEN', 'DISCORD_GUILD_ID']) if (!process.env[k]) { console.error('Missing secret: ' + k); process.exit(1); }
+const env = k => String(process.env[k] || '').replace(/\s+/g, '');
+const SITE_URL = env('SITE_URL'), WORKER_KEY = env('WORKER_KEY'), DISCORD_BOT_TOKEN = env('DISCORD_BOT_TOKEN'), DISCORD_GUILD_ID = env('DISCORD_GUILD_ID'), DISCORD_ADMIN_WEBHOOK = env('DISCORD_ADMIN_WEBHOOK');
+for (const k of ['SITE_URL', 'WORKER_KEY', 'DISCORD_BOT_TOKEN', 'DISCORD_GUILD_ID']) if (!env(k)) { console.error('Missing secret: ' + k); process.exit(1); }
 const site = SITE_URL.replace(/\/+$/, '') + '/portal/worker.php';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function dc(method, path, body) {
