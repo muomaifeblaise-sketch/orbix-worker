@@ -1,10 +1,14 @@
-# Plan B: delivers waiting Orbix messages to Discord every ~5 minutes, for free.
+# Plan B: delivers waiting Orbix messages to Discord, for free. It runs only when something starts it
+# (the admin's Run delivery now button, or a message the team or an applicant just caused). There is no timer.
 # Add these in GitHub: Settings > Secrets and variables > Actions > New repository secret:
 #   SITE_URL, WORKER_KEY, DISCORD_BOT_TOKEN, DISCORD_GUILD_ID, DISCORD_ADMIN_WEBHOOK (optional)
 name: Orbix Discord worker
 on:
-  schedule: [{ cron: '*/5 * * * *' }]
   workflow_dispatch:
+# Only one run at a time, so the same message can never be sent twice by two runs that overlap.
+concurrency:
+  group: orbix-discord-worker
+  cancel-in-progress: false
 jobs:
   deliver:
     runs-on: ubuntu-latest
